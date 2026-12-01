@@ -4,12 +4,36 @@ Aplicación web de gestión de fútbol desarrollada con **DataFlex 2025 (versió
 
 **Autora:** Sara Montesinos Villalba  
 **Proyecto:** FutbolWebApp  
-**Estado:** Sprint 4 · Validaciones y control de equipos por liga  
-**Fecha:** 21 de noviembre de 2026
+**Estado:** Sprint 5 · Posiciones de cada jugador
+
+**Fecha:** 1 de diciembre de 2026
 
 ---
 
-## Entrega actual · Sprint 4
+## Sprint 5 · Posiciones de cada jugador
+
+Para editar las posiciones, abre **Jugadores**, elige un jugador guardado, pulsa el lápiz y selecciona **Editar Posiciones**. A la izquierda aparece el catálogo completo y a la derecha, las posiciones de ese jugador. Desde el menú general, **Vista → Listado de posiciones** abre el catálogo de demarcaciones. [Ficha de jugador](AppSrc/ZoomJugador.wo)
+
+| Acción | Con los botones | Arrastrando con el ratón |
+|---|---|---|
+| Asignar una posición | Selecciona la posición en el catálogo y pulsa **Añadir**. | Arrastra la posición de izquierda a derecha. |
+| Quitar una asignación | Selecciona la posición del jugador y pulsa **Quitar**. | Arrastra la asignación de derecha a izquierda. |
+
+Cada cambio se guarda al momento y actualiza la lista del jugador. Al arrastrar se usa el identificador de la fila que se mueve, incluso si hay otra seleccionada. Si la pareja `JugadorID` y `PosicionID` ya existe en `jugadorposicion`, aparece el aviso «Esta posición ya está asignada al jugador». Quitar una asignación conserva la posición en el catálogo. [Editor de posiciones](AppSrc/SelectJugadorPosicion.wo)
+
+### Pruebas en local con Thibaut Courtois
+
+| Acción | Resultado observado |
+|---|---|
+| Intentar añadir Portero cuando ya estaba asignado | Apareció el aviso «Esta posición ya está asignada al jugador» y Portero siguió apareciendo una sola vez. |
+| Añadir Defensa y Centrocampista y volver a la ficha | La ficha mostró Portero, Defensa y Centrocampista. |
+| Quitar las dos posiciones de prueba y volver a la ficha | Courtois volvió a figurar solo como Portero. |
+
+### Prueba con un jugador sin posiciones
+
+Jude Bellingham empezó con la lista de asignaciones vacía y el catálogo visible. Tras añadir **Centrocampista**, la posición apareció en su ficha. Al quitarla, su lista volvió a quedar vacía y **Centrocampista** siguió disponible en el catálogo.
+
+## Sprint 4 · Validaciones y control de equipos por liga
 
 Al cambiar un equipo de liga, la aplicación resta una plaza ocupada en la liga de origen y suma una en la de destino. Si la liga de destino ha alcanzado su máximo, rechaza el cambio y conserva tanto la asignación original como los dos contadores. Esta lógica está en el diccionario de equipos, en los métodos `Backout` y `Update`. [Ver implementación](DDSrc/cequipoDataDictionary.dd)
 
@@ -216,5 +240,6 @@ El proyecto permite seguir ampliando funcionalidades y continuar trabajando sobr
 ---
 
 **Sara Montesinos Villalba**  
-Prácticas DAW – Sprint 4  
-21 de noviembre de 2026
+Prácticas DAW – Sprint 5
+
+1 de diciembre de 2026
