@@ -6,6 +6,7 @@ Use cWebView.pkg
 Use cWebList.pkg
 Use cWebGroup.pkg
 Use cWebButton.pkg
+Use cWebDragDropHelper.pkg
 Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebColumnButton.pkg
@@ -43,7 +44,7 @@ Object oSelectJugadorPosicion is a cWebView
     Object oCatalogoPosicion_DD is a cposicionDataDictionary
     End_Object
 
-    // Diccionarios de trabajo del botón Añadir. Ninguna lista usa estos servidores.
+    // Diccionarios de trabajo para asignar posiciones. Ninguna lista usa estos servidores.
     // Se inicializan en cada operación y no conservan estado entre peticiones.
     Object oAltaJugador_DD is a cjugadorDataDictionary
     End_Object
@@ -139,8 +140,8 @@ Object oSelectJugadorPosicion is a cWebView
 
     End_Object 
 
-    Register_Procedure AnadirPosicion
-    Register_Procedure QuitarPosicion
+    Register_Procedure AnadirPosicion String sFila
+    Register_Procedure QuitarPosicion String sAsignacion
 
     Object oGrupoCatalogo is a cWebGroup
         Set psCaption to "Todas las posiciones"
@@ -167,7 +168,9 @@ Object oSelectJugadorPosicion is a cWebView
             Set piColumnSpan to 0
 
             Procedure OnClick
-                Send AnadirPosicion of oSelectJugadorPosicion
+                String sFila
+                WebGet psCurrentRowID of oListaCatalogo to sFila
+                Send AnadirPosicion of oSelectJugadorPosicion sFila
             End_Procedure
         End_Object
     End_Object
@@ -198,9 +201,31 @@ Object oSelectJugadorPosicion is a cWebView
             Set piColumnSpan to 0
 
             Procedure OnClick
-                Send QuitarPosicion of oSelectJugadorPosicion
+                String sAsignacion
+                WebGet psCurrentRowID of oListaAsignadas to sAsignacion
+                Send QuitarPosicion of oSelectJugadorPosicion sAsignacion
             End_Procedure
         End_Object
+    End_Object
+
+    Object oArrastrePosiciones is a cWebDragDropHelper
+        Send RegisterDragSource oListaCatalogo C_WebDragListRow
+        Send RegisterDragSource oListaAsignadas C_WebDragListRow
+        Send RegisterDropTarget oListaCatalogo C_WebDropOnControl
+        Send RegisterDropTarget oListaAsignadas C_WebDropOnControl
+
+        Procedure OnDrop Handle hoDragSource Handle hoDropTarget WebDropPosition eDropPosition
+            tWebListDragData DatosArrastre
+
+            If (hoDragSource = hoDropTarget) Procedure_Return
+            Get DragData of hoDragSource to DatosArrastre
+            If ((hoDragSource = oListaCatalogo) and (hoDropTarget = oListaAsignadas)) Begin
+                Send AnadirPosicion of oSelectJugadorPosicion DatosArrastre.data.sRowId
+            End
+            Else If ((hoDragSource = oListaAsignadas) and (hoDropTarget = oListaCatalogo)) Begin
+                Send QuitarPosicion of oSelectJugadorPosicion DatosArrastre.data.sRowId
+            End
+        End_Procedure
     End_Object
 
     Object oActionGroup is a cWebMenuGroup
@@ -265,9 +290,9 @@ Object oSelectJugadorPosicion is a cWebView
         Function_Return ""
     End_Function
 
-    Procedure AnadirPosicion
+    Procedure AnadirPosicion String sFila
         tWebNavigateData Datos
-        String sFilaJugador sFila sError
+        String sFilaJugador sError
         RowID riJugador riPosicion
         Integer iJugador iPosicion iIndice
         Boolean bExiste bError
@@ -279,7 +304,6 @@ Object oSelectJugadorPosicion is a cWebView
             Send ShowInfoBox "Abre de nuevo el editor desde la ficha del jugador."
             Procedure_Return
         End
-        WebGet psCurrentRowID of oListaCatalogo to sFila
         If (sFila = "") Begin
             Send ShowInfoBox "Selecciona una posición del catálogo."
             Procedure_Return
@@ -325,23 +349,23 @@ Object oSelectJugadorPosicion is a cWebView
         Send FindFromTop of oListaAsignadas
     End_Procedure
 
-    Procedure QuitarPosicion
+    Procedure QuitarPosicion String sAsignacion
         tWebNavigateData Datos
-        String sAsignacion sFilaJugador
+        String sFilaJugador
         RowID riAsignacion riJugador
 
         Get GetNavigateData to Datos
         If (not(EsEditorDeJugador(Self, Datos))) Procedure_Return
         WebGet psFilaJugadorEditor to sFilaJugador
         If (sFilaJugador = "") Procedure_Return
-        WebGet psCurrentRowID of oListaAsignadas to sAsignacion
         If (sAsignacion = "") Begin
             Send ShowInfoBox "Selecciona una posición asignada."
             Procedure_Return
         End
         Move (DeserializeRowID(sAsignacion)) to riAsignacion
+        If (IsNullRowID(riAsignacion)) Procedure_Return
         Send FindByRowId of ojugadorposicion_DD jugadorposicion.File_Number riAsignacion
-        If (Found) Begin
+        If (Found and IsSameRowID(CurrentRowId(ojugadorposicion_DD), riAsignacion)) Begin
             Get CurrentRowId of ojugador_DD to riJugador
             If (IsSameRowID(riJugador, DeserializeRowID(sFilaJugador))) Begin
                 Send Request_Delete of ojugadorposicion_DD
